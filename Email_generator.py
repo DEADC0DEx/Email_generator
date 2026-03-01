@@ -1,9 +1,10 @@
-from markupsafe import Markup
-from flask import Flask, render_template_string, request
+import os
 import random
-import markdown
+from flask import Flask, render_template_string, request
 
 app = Flask(__name__)
+
+VALID_LANGUAGES = {'en', 'he'}
 
 # מילוני הנתונים באנגלית ובעברית
 data = {
@@ -167,7 +168,7 @@ data = {
                 "בלוק", "סייבר", "איירון", "ארק", "ויז׳ן", "לאבס", "קוונטום", "פיוז׳ן",
                 "פלטפורמה", "דיינמיק", "סטאר", "טק", "פרו", "אינובייטיב", "קלאריטי",
                 "גלקטיק", "אתרנל", "מית׳יק", "נבולה", "זניט", "קוסמיק", "פניקס", "נימבוס",
-                "אקו", "אורורה", "אינסופיות", "נובה", "אובסידיאן", "רדייינט", "ספקטראל"
+                "אקו", "אורורה", "אינסופיות", "נובא", "אובסידיאן", "רדייינט", "ספקטראל"
             ],
             "second_word": [
                 "כלב", "חתול", "בייגל", "אורגמי", "דרקון", "חמנייה", "לימון", "מגדלור",
@@ -211,24 +212,97 @@ form_template = '''
 
 email_template = '''
 <!DOCTYPE html>
-<html>
+<html lang="{{ lang }}">
 <head>
     <meta charset="UTF-8">
     <title>Generated Email</title>
 </head>
 <body>
 {% if lang == 'he' %}
-    <!-- If language is Hebrew, use right-to-left alignment -->
-    <div style="direction: rtl; text-align: right;">
+<div style="direction: rtl; text-align: right;">
+    <p>היי <strong>{{ email.first_name }}</strong>,</p>
+
+    <p>אנחנו לא יכולים להיות יותר נרגשים שפתחת את המייל הזה—זה כמו שהקוסמוס התיישר רק עבור הרגע הזה!</p>
+
+    <p>אנחנו יוצאים למסע אפי ב-<strong>{{ email.company_name }}</strong> ומחפשים
+    <strong>{{ email.job_title_parts.level }} {{ email.job_title_parts.action }} ב-{{ email.job_title_parts.field }}</strong>.
+    כן, קראת נכון—זה מרגש כמו שזה נשמע.</p>
+
+    <p>אנחנו מרכיבים קבוצה של {{ email.linkedin_description }}ים שיכולים לשלב באופן חלקי בין מיומנויות פיתוח
+    מתקדמות ותשוקה בלתי רגילה ל-<strong>{{ email.favorite_game }}</strong>.
+    הפרויקט האחרון שלנו כלל <strong>{{ email.project_field }}</strong>,
+    ונאמר שזו הייתה חוויה ששברה ממדים (אולי כופפנו כמה חוקי פיזיקה).</p>
+
+    <p>אבל בוא נדבר על מה שבאמת מייחד אותנו—ההטבות שלנו:</p>
+    <ul>
+        {% for benefit in email.benefits %}
+        <li><strong>{{ benefit }}</strong></li>
+        {% endfor %}
+        <li>וכמובן, גישה בלתי מוגבלת ל-<strong>{{ email.office_feature }}</strong></li>
+    </ul>
+
+    <p>התרבות הארגונית שלנו תוססת כמו סופרנובה. לעיתים קרובות תמצאו אותנו ב-<strong>{{ email.social_focus }}</strong>,
+    דנים באסטרטגיות של <strong>{{ email.favorite_game }}</strong> או משתפים ממים מעולמות מקבילים.
+    אנחנו מאמינים שתקשורת בכל הממדים מעודדת חדשנות.</p>
+
+    <p>אה, הזכרנו שהקמע שלנו הוא {{ email.mascot }}?
+    הוא מדי פעם מסתובב במסדרונות ומציע חוכמה (או סתם מחפש חטיפים).</p>
+
+    <p>אם אתה מוכן להטיס את הקריירה שלך למקומות לא מוכרים ולהצטרף לצוות שבו הגבול היחיד הוא היקום עצמו,
+    בוא נדבר. אנחנו מבטיחים הרפתקה שהיא מעבר לעולם הזה (תרתי משמע).</p>
+
+    <p>מצפים לכופף את המציאות יחד!</p>
+
+    <p>מאחלים ברכות קוסמיות,<br>
+    צוות {{ email.company_name }}</p>
+
+    <p><em>נ.ב. אל תדאג לגבי הפרשי הזמנים—אנחנו פועלים בכל צירי הזמן.</em></p>
+</div>
 {% else %}
-    <!-- Otherwise, use the default left-to-right alignment -->
-    <div>
+<div>
+    <p>Hi <strong>{{ email.first_name }}</strong>,</p>
+
+    <p>We couldn't be more thrilled that you've opened this email—it's like the cosmos aligned just for this moment!</p>
+
+    <p>We're embarking on an epic quest at <strong>{{ email.company_name }}</strong> to find a
+    <strong>{{ email.job_title_parts.level }} {{ email.job_title_parts.action }} of {{ email.job_title_parts.field }}</strong>.
+    Yes, you read that correctly—it's as extraordinary as it sounds.</p>
+
+    <p>We're assembling a league of {{ email.linkedin_description }}s who can seamlessly blend
+    cutting-edge development with an unparalleled passion for <strong>{{ email.favorite_game }}</strong>.
+    Our last project involved <strong>{{ email.project_field }}</strong>, and let's just say,
+    it was a dimension-defying experience (we may have bent a few laws of physics).</p>
+
+    <p>But let's delve into what truly sets us apart—our perks:</p>
+    <ul>
+        {% for benefit in email.benefits %}
+        <li><strong>{{ benefit }}</strong></li>
+        {% endfor %}
+        <li>And, of course, unlimited access to <strong>{{ email.office_feature }}</strong></li>
+    </ul>
+
+    <p>Our company culture is as vibrant as a supernova. You'll often find us on <strong>{{ email.social_focus }}</strong>,
+    debating the strategies of <strong>{{ email.favorite_game }}</strong>
+    or sharing the latest memes from alternate realities.
+    We believe that staying connected across all planes of existence fosters innovation.</p>
+
+    <p>Oh, did we mention our mascot is a {{ email.mascot }}?
+    It occasionally roams the halls offering wisdom (or just looking for snacks).</p>
+
+    <p>If you're ready to catapult your career into realms unexplored and join a team where the only limit
+    is the multiverse itself, let's get in touch.
+    We promise an adventure that's out of this world (literally).</p>
+
+    <p>Looking forward to bending reality together!</p>
+
+    <p>Best cosmic wishes,<br>
+    The {{ email.company_name }} Team</p>
+
+    <p><em>P.S. Don't worry about the time difference—we operate across all timelines.</em></p>
+</div>
 {% endif %}
-        <!-- Display the parsed HTML safely -->
-        {{ email_content|safe }}
-        <br><br>
-        <a href="/">Back</a>
-    </div>
+    <br>
+    <a href="/">Back</a>
 </body>
 </html>
 '''
@@ -236,96 +310,38 @@ email_template = '''
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if request.method == 'POST':
-        language = request.form['language']
-        user_name = request.form['name']
-        # This returns *Markdown* text from generate_email
-        email_content_md = generate_email(language, user_name)
-        # Convert Markdown to HTML
-        parsed_html = markdown.markdown(email_content_md)
-        # Mark as safe for Jinja (since we trust our own parsed HTML)
-        parsed_html_safe = Markup(parsed_html)
-        # Pass parsed HTML along with language
-        return render_template_string(email_template, email_content=parsed_html_safe, lang=language)
+        language = request.form.get('language', 'en')
+        if language not in VALID_LANGUAGES:
+            language = 'en'
+        user_name = request.form.get('name', '').strip()
+        email_data = generate_email(language, user_name)
+        return render_template_string(email_template, lang=language, email=email_data)
     return render_template_string(form_template)
 
 def generate_email(lang, name):
     lang_data = data[lang]
     first_name = name if name else random.choice(lang_data["names"])
-    company_name = f"{random.choice(lang_data['company_names']['first_word'])} {random.choice(lang_data['company_names']['second_word'])}"
-    job_title = f"{random.choice(lang_data['fake_professions']['levels'])} {random.choice(lang_data['fake_professions']['actions'])} {'of ' if lang == 'en' else 'ב-'}{random.choice(lang_data['fake_professions']['fields'])}"
-    linkedin_description = random.choice(lang_data["linkedin_descriptions"])
-    benefit = random.choice(lang_data["weird_benefits"])
-    benefit2 = random.choice([b for b in lang_data["weird_benefits"] if b != benefit])
-    benefit3 = random.choice([b for b in lang_data["weird_benefits"] if b not in [benefit, benefit2]])
-    favorite_game = random.choice(lang_data["games"])
-    social_focus = random.choice(lang_data["social_networks"])
-    project_field = random.choice(lang_data['fake_professions']['fields'])
-    office_feature = random.choice(lang_data["office_features"])
-    mascot = random.choice(lang_data["mascots"])
-
-    if lang == 'en':
-        email_content = f"""
-    Hi {first_name},
-
-    We couldn't be more thrilled that you've opened this email—it's like the cosmos aligned just for this moment!
-
-    We're embarking on an epic quest at **{company_name}** to find a **{job_title}**. Yes, you read that correctly—it's as extraordinary as it sounds.
-
-    We're assembling a league of {linkedin_description}s who can seamlessly blend cutting-edge development with an unparalleled passion for **{favorite_game}**. Our last project involved **{project_field}**, and let's just say, it was a dimension-defying experience (we may have bent a few laws of physics).
-
-    But let's delve into what truly sets us apart—our perks:
-
-    - **{benefit}**
-    - **{benefit2}**
-    - **{benefit3}**
-    - And, of course, unlimited access to **{office_feature}**
-
-    Our company culture is as vibrant as a supernova. You'll often find us on **{social_focus}**, debating the strategies of **{favorite_game}** or sharing the latest memes from alternate realities. We believe that staying connected across all planes of existence fosters innovation.
-
-    Oh, did we mention our mascot is a {mascot}? It occasionally roams the halls offering wisdom (or just looking for snacks).
-
-    If you're ready to catapult your career into realms unexplored and join a team where the only limit is the multiverse itself, let's get in touch. We promise an adventure that's out of this world (literally).
-
-    Looking forward to bending reality together!
-
-    Best cosmic wishes,
-
-    The {company_name} Team
-
-    P.S. Don't worry about the time difference—we operate across all timelines.
-        """
-    else:
-        email_content = f"""
-    היי {first_name},
-
-    אנחנו לא יכולים להיות יותר נרגשים שפתחת את המייל הזה—זה כמו שהקוסמוס התיישר רק עבור הרגע הזה!
-
-    אנחנו יוצאים למסע אפי ב-**{company_name}** ומחפשים **{job_title}**. כן, קראת נכון—זה מרגש כמו שזה נשמע.
-
-    אנחנו מרכיבים קבוצה של {linkedin_description}ים שיכולים לשלב באופן חלקי בין מיומנויות פיתוח מתקדמות ותשוקה בלתי רגילה ל-**{favorite_game}**. הפרויקט האחרון שלנו כלל **{project_field}**, ונאמר שזו הייתה חוויה ששברה ממדים (אולי כופפנו כמה חוקי פיזיקה).
-
-    אבל בוא נדבר על מה שבאמת מייחד אותנו—ההטבות שלנו:
-
-    - **{benefit}**
-    - **{benefit2}**
-    - **{benefit3}**
-    - וכמובן, גישה בלתי מוגבלת ל-**{office_feature}**
-
-    התרבות הארגונית שלנו תוססת כמו סופרנובה. לעיתים קרובות תמצאו אותנו ב-**{social_focus}**, דנים באסטרטגיות של **{favorite_game}** או משתפים ממים מעולמות מקבילים. אנחנו מאמינים שתקשורת בכל הממדים מעודדת חדשנות.
-
-    אה, הזכרנו שהקמע שלנו הוא {mascot}? הוא מדי פעם מסתובב במסדרונות ומציע חוכמה (או סתם מחפש חטיפים).
-
-    אם אתה מוכן להטיס את הקריירה שלך למקומות לא מוכרים ולהצטרף לצוות שבו הגבול היחיד הוא היקום עצמו, בוא נדבר. אנחנו מבטיחים הרפתקה שהיא מעבר לעולם הזה (תרתי משמע).
-
-    מצפים לכופף את המציאות יחד!
-
-    מאחלים ברכות קוסמיות,
-
-    צוות {company_name}
-
-    נ.ב. אל תדאג לגבי הפרשי הזמנים—אנחנו פועלים בכל צירי הזמן.
-        """
-    return email_content
+    company_name = (
+        f"{random.choice(lang_data['company_names']['first_word'])} "
+        f"{random.choice(lang_data['company_names']['second_word'])}"
+    )
+    return {
+        'first_name': first_name,
+        'company_name': company_name,
+        'job_title_parts': {
+            'level': random.choice(lang_data['fake_professions']['levels']),
+            'action': random.choice(lang_data['fake_professions']['actions']),
+            'field': random.choice(lang_data['fake_professions']['fields']),
+        },
+        'linkedin_description': random.choice(lang_data["linkedin_descriptions"]),
+        'benefits': random.sample(lang_data["weird_benefits"], 3),
+        'favorite_game': random.choice(lang_data["games"]),
+        'social_focus': random.choice(lang_data["social_networks"]),
+        'project_field': random.choice(lang_data['fake_professions']['fields']),
+        'office_feature': random.choice(lang_data["office_features"]),
+        'mascot': random.choice(lang_data["mascots"]),
+    }
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    debug_mode = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
+    app.run(debug=debug_mode)
